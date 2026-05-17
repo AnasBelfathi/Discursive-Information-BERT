@@ -144,15 +144,13 @@ pip install transformers torch scikit-learn
 
 ### Run BERT-SentPos
 
-Open and run `notebooks/BERT_POS.ipynb` in [Google Colab](https://colab.research.google.com) or Jupyter.
+Open and run `notebooks/BERT_POS.ipynb`.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR_USERNAME/Discursive-Information-BERT/blob/main/notebooks/BERT_POS.ipynb)
 
 ### Run HiBERT
 
 Open and run `notebooks/HiBERT_POS.ipynb`.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/YOUR_USERNAME/Discursive-Information-BERT/blob/main/notebooks/HiBERT_POS.ipynb)
 
 ---
 
