@@ -1,0 +1,32 @@
+# The experiment matrix. Consumed by scripts/*/run_matrix helpers.
+#
+# masking strategy  -> produces one MLM checkpoint (dalm.pretrain)
+# position scheme   -> a fine-tuning variant on top of a checkpoint (dalm.finetune)
+
+masking_strategies:
+  - name: random          # whole-word random masking (baseline)
+    strategy: default
+    mask_choice: null
+  - name: tfidf           # topic-based selective masking
+    strategy: tfidf
+    mask_choice: weighted_random
+  - name: metadiscourse   # genre / meta-discourse selective masking
+    strategy: metadiscourse
+    mask_choice: weighted_random
+
+position_schemes:
+  - none          # plain BERT, no sentence position
+  - absolute      # 1-indexed sentence position, capped
+  - normalized    # position rescaled by document length
+  - quantile      # position bucketed into 8 quantiles
+
+architectures:
+  - flat          # BERT-SentPos
+  # - hibert      # hierarchical encoder (phase 2)
+
+# The 2x2 headline matrix (subset of the full grid):
+headline:
+  - {name: baseline, masking: random,        position: none}
+  - {name: mask-only, masking: metadiscourse, position: none}
+  - {name: pos-only,  masking: random,        position: normalized}
+  - {name: combined,  masking: metadiscourse, position: normalized}

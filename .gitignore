@@ -1,0 +1,25 @@
+# data & artifacts
+data/
+corpus/
+cache_dir/
+checkpoints/
+logs/
+models/
+*.arrow
+*.pkl
+*.log
+wandb/
+runs/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.eggs/
+build/
+dist/
+
+# nltk / hf caches (if pointed locally)
+.cache/
+.DS_Store

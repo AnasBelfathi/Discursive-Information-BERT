@@ -1,0 +1,36 @@
+# Full-scale config for Jean Zay.
+# Adjust $WORK / $SCRATCH paths to your allocation.
+
+base_model: bert-base-uncased
+legal_base_model: nlpaueb/legal-bert-base-uncased
+
+corpus:
+  out_dir: $WORK/dalm/corpus
+  subsets: [ecthr_cases, eurlex, indian_courts_cases, scotus_cases]
+  max_docs_per_split: null            # keep everything
+  streaming: false
+
+rr:
+  raw_train: $WORK/dalm/raw/legaleval/train.json
+  raw_dev:   $WORK/dalm/raw/legaleval/dev.json
+  raw_test:  $WORK/dalm/raw/legaleval/test.json
+  out_dir: $WORK/dalm/data/rr
+
+pretrain:
+  cache_dir: $SCRATCH/dalm/cache_dir
+  chunk_size: 512
+  batch_size: 16
+  grad_accum: 16
+  num_epochs: 10
+  lr: 2.0e-5
+  num_workers: 8
+  output_dir: $WORK/dalm/checkpoints
+
+finetune:
+  max_seq_len: 128
+  batch_size: 16
+  num_epochs: 20
+  lr: 3.0e-5
+  seeds: [1, 2, 3, 4, 5]
+  num_positions: 512
+  output_dir: $WORK/dalm/logs/rr

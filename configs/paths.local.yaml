@@ -1,0 +1,42 @@
+# Small config for local smoke tests (CPU / Apple MPS).
+# Everything is tiny on purpose.
+
+base_model: bert-base-uncased          # HF id, downloaded on the fly
+legal_base_model: nlpaueb/legal-bert-base-uncased
+
+# --- pre-training corpus ---
+corpus:
+  out_dir: corpus_debug
+  subsets: [ecthr_cases, eurlex]       # lexlms/lex_files config names
+  max_docs_per_split: 120              # keep it small
+  streaming: true
+
+# --- rhetorical roles data ---
+# Supply the LegalEval@SemEval2023 RR data yourself (see README "Data" section)
+# and point these at wherever you put it, e.g. data/raw/legaleval/train.json.
+rr:
+  raw_train: data/raw/legaleval/train.json
+  raw_dev:   data/raw/legaleval/dev.json
+  raw_test:  null                      # set to the LegalEval test json when available
+  out_dir: data/rr
+
+# --- pre-training ---
+pretrain:
+  cache_dir: cache_dir
+  chunk_size: 128
+  batch_size: 4
+  grad_accum: 2
+  num_epochs: 1
+  lr: 2.0e-5
+  num_workers: 2
+  output_dir: checkpoints
+
+# --- fine-tuning RR ---
+finetune:
+  max_seq_len: 128
+  batch_size: 8
+  num_epochs: 1
+  lr: 2.0e-5
+  seeds: [1]
+  num_positions: 512                   # size of the sentence-position embedding table
+  output_dir: logs/rr

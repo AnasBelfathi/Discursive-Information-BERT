@@ -1,188 +1,137 @@
-# Enhancing Pre-Trained Language Models with Sentence Position Embeddings for Rhetorical Roles Recognition in Legal Opinions
+# Discourse-Aware Legal Masking
 
-<p align="center">
-  <a href="https://hal.science/hal-04138121"><img src="https://img.shields.io/badge/Paper-HAL--04138121-blue?style=flat-square&logo=read-the-docs" alt="Paper"></a>
-  <a href="https://sites.google.com/view/legaleval"><img src="https://img.shields.io/badge/Dataset-LegalEval%40SemEval2023-green?style=flat-square" alt="Dataset"></a>
-  <a href="https://creativecommons.org/licenses/by/4.0/"><img src="https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey?style=flat-square" alt="License"></a>
-  <img src="https://img.shields.io/badge/Conference-ASAIL%202023%20%40%20ICAIL-orange?style=flat-square" alt="Conference">
-</p>
+Code to reproduce a study combining two complementary ways of injecting
+**discursive information** into BERT for legal NLP, evaluated on
+**Rhetorical Role labelling** (LegalEval@SemEval2023):
 
-<p align="center">
-  <b>Anas Belfathi &nbsp;·&nbsp; Nicolas Hernandez &nbsp;·&nbsp; Laura Monceaux</b><br>
-  <i>Nantes Université, École Centrale Nantes, CNRS, LS2N, UMR 6004, F-44000 Nantes, France</i>
-</p>
-
----
-
-## Abstract
-
-Legal opinions are lengthy, complex, and structurally diverse documents. Automatically identifying the **rhetorical role** (RR) of each sentence — such as PREAMBLE, FACTS, or RPC — is a fundamental step toward legal summarization, information extraction, and reasoning. We propose a novel approach that enriches BERT with **sentence-level position embeddings**, injected directly at the input layer, without any additional pre-training.
-
-We study three position encoding schemes (absolute, normalized, and k-quantile) and evaluate them under two architectures: a flat BERT encoder (**BERT-SentPos**) and a shallow hierarchical encoder (**HiBERT**). Evaluated on the LegalEval@SemEval2023 benchmark, our best model — **HiBERT-AbsPosHalf** — matches the BERT-HSLN baseline (79% weighted F1) with significantly fewer parameters and lower computational cost.
-
----
-
-## Overview
-
-Legal documents present a unique challenge for NLP models: their average length exceeds **4,346 sub-words** (±2,151), well beyond the 512-token limit of most Pre-trained Language Models. Standard BERT treats each sentence in isolation, ignoring its position within the broader document structure — a crucial signal for RR prediction (e.g., a PREAMBLE is always at the beginning; RPC always at the end).
-
-Our key insight: **where a sentence appears in a document tells you a lot about what role it plays.**
-
-<p align="center">
-  <img src="img/position.png" alt="Figure: average sentence position by RR label" width="600"/>
-  <br><i>Figure 1: Average sentence position variation by rhetorical role label in the LegalEval dataset.</i>
-</p>
-
----
-
-## Models
-
-### BERT-SentPos
-
-A standard BERT encoder augmented with an extra **sentence position embedding** at the input layer. For each sentence, the model receives a pair of consecutive sentences (sentence *i* and *i+1*), and the position of sentence *i* is added to the standard BERT embedding sum:
-
-```
-Input Embedding = Token Emb. + Segment Emb. + Token Position Emb. + Sentence Position Emb.
-```
-
-Three position encodings are explored:
-
-| Variant | Description |
-|---|---|
-| `BERT-AbsPos` | Absolute index of the sentence in the document |
-| `BERT-NorPos` | Sentence index normalized w.r.t. the longest document in the corpus |
-| `BERT-8-QuantilePos` | Sentence index mapped to 1 of 8 quantile buckets |
-
-### HiBERT
-
-A hierarchical extension of BERT-SentPos. Each sentence is first encoded by BERT-SentPos into a `[CLS]` representation. These sentence representations are then passed through a **2-layer Transformer encoder** (same specs as BERT) to model inter-sentence dependencies within a local window.
-
-The window size is set to ±7 sentences (the average number of consecutive sentences sharing the same RR label in the training set). A half-window variant (±3 sentences) is also evaluated.
-
-| Variant | Position | Window |
+| Injection | Where | How |
 |---|---|---|
-| `HiBERT-AbsPos` | Absolute | ±7 |
-| `HiBERT-NorPos` | Normalized | ±7 |
-| `HiBERT-AbsPosHalf` | Absolute | ±3 |
-| `HiBERT-NorPosHalf` | Normalized | ±3 |
+| **Selective masking** | MLM pre-training objective | mask *genre* (meta-discourse) or *topic* (tf-idf) words preferentially instead of random words |
+| **Sentence position** | model input | add a sentence-position embedding to BERT's input embeddings |
+
+Two architectures are covered: a flat BERT-SentPos classifier, and a
+sliding-window hierarchical encoder (HiBERT, in the style of
+[lex-glue's `HierarchicalBert`](https://github.com/coastalcph/lex-glue/blob/main/models/hierbert.py)).
+
+This repo builds on and combines two prior works:
+
+- Belfathi, A. et al. (2025). *Is Selective Masking A Key to Improving Domain
+  Adaptation for Masked Language Model?* ICAIL 2025.
+  [doi:10.1145/3769126.3769216](https://doi.org/10.1145/3769126.3769216)
+- Belfathi, A., Hernandez, N., Monceaux, L. (2023). *Enhancing Pre-Trained
+  Language Models with Sentence Position Embeddings for Rhetorical Roles
+  Recognition in Legal Opinions.* ASAIL @ ICAIL 2023.
+  [hal-04138121](https://hal.science/hal-04138121)
+
+**This repo contains code only** — no trained models, no datasets, no
+results. See below for where to get the data and how to reproduce the study
+end to end (locally for a quick check, then at scale on an HPC cluster).
 
 ---
 
-## Repository Structure
-
-```
-Discursive-Information-BERT/
-├── notebooks/
-│   ├── BERT_POS.ipynb        # BERT-SentPos: flat encoder with sentence position embeddings
-│   └── HiBERT_POS.ipynb      # HiBERT: hierarchical encoder with sentence position embeddings
-├── RR_data/
-│   ├── train.json            # Training split (220 documents, 25,866 sentences)
-│   └── dev.json              # Validation split (25 documents, 2,875 sentences)
-└── README.md
-```
-
----
-
-## Dataset
-
-We use the **LegalEval@SemEval2023** dataset (Sub-task A: Rhetorical Roles Prediction), comprising Indian legal court judgments annotated with **13 rhetorical role labels**.
-
-| Split | Documents | Sentences | Max Sentence Position |
-|---|---|---|---|
-| Train | 220 | 25,866 | 385 |
-| Validation | 25 | 2,875 | 348 |
-| Test | 30 | 2,849 | 208 |
-| **Total** | **275** | **31,590** | — |
-
-The dataset is available via the [LegalEval competition page](https://sites.google.com/view/legaleval).
-
----
-
-## Experiments
-
-### Hyperparameters
-
-| Parameter | Value |
-|---|---|
-| Batch size | 8 |
-| Learning rate | 2e-5 |
-| Epochs | {1, 2, 3} (selected per model) |
-| Base model | `bert-base-uncased` |
-| Max sequence length | 512 tokens |
-
-### Results
-
-Performance on the hidden test set. Primary metric: **Weighted F1 (wF1)**.
-
-| Model | wP | wR | Acc | wF1 | MF1 |
-|---|---|---|---|---|---|
-| BERT-HSLN *(baseline)* | 0.79 | 0.81 | 0.81 | 0.79 | 0.57 |
-| BERT | 0.69 | 0.67 | 0.67 | 0.65 | 0.47 |
-| BERT-8-QuantilePos | 0.73 | 0.74 | 0.74 | 0.72 | 0.52 |
-| BERT-AbsPos | 0.75 | 0.74 | 0.74 | 0.74 | 0.55 |
-| BERT-NorPos | 0.76 | 0.77 | 0.77 | **0.75** | **0.58** |
-| HiBERT-AbsPos | 0.76 | 0.74 | 0.74 | 0.75 | 0.56 |
-| HiBERT-NorPos | 0.76 | 0.77 | 0.77 | 0.75 | 0.54 |
-| HiBERT-NorPosHalf | 0.77 | 0.76 | 0.76 | 0.75 | 0.53 |
-| **HiBERT-AbsPosHalf** | **0.77** | **0.79** | **0.79** | **0.77** | 0.54 |
-
-**Key findings:**
-- Plain BERT (without position) scores only 65% wF1 — position matters.
-- Normalized position (`BERT-NorPos`) best controls for document length variation.
-- Reducing the HiBERT window from ±7 to ±3 sentences consistently improves results, suggesting that sentence semantics depend more on **local** than global context.
-- `HiBERT-AbsPosHalf` matches the BERT-HSLN baseline at **79% wF1** with a simpler, lighter architecture.
-
----
-
-## Getting Started
-
-### Requirements
+## Install
 
 ```bash
-pip install transformers torch scikit-learn
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[test]"
+python -m dalm.setup_nltk        # NLTK stopwords, needed by the meta-discourse scorer
 ```
 
-### Run BERT-SentPos
-
-Open and run `notebooks/BERT_POS.ipynb`.
+Python ≥ 3.9. Apple Silicon `mps` is auto-detected; `fp16` only turns on for CUDA.
 
 
-### Run HiBERT
+## Pipeline
 
-Open and run `notebooks/HiBERT_POS.ipynb`.
+```
+0. data          dalm.data.prepare_rr          RR_data/*.jsonl        (rhetorical-role labels)
+                 dalm.data.prepare_corpus      corpus/*.json          (MLM pre-training corpus)
+1. preprocess    dalm.pretrain.preprocess      cache_dir/             (tokenised + importance scores)
+2. pre-training  dalm.pretrain.run_pretrain    checkpoints/           (continual or --from-scratch)
+3. fine-tuning   dalm.finetune.run_rr          logs/rr/<exp>/seed_*/  (flat)
+                 dalm.finetune.run_hibert      logs/rr/<exp>/seed_*/  (HiBERT)
+```
+
+### Data
+
+- **Rhetorical-role labels**: [LegalEval@SemEval2023](https://sites.google.com/view/legaleval), sub-task A.
+  LabelStudio-format JSON (`train.json`, `dev.json`, optionally the shared-task
+  test set) — `dalm.data.prepare_rr` expects this exact format. A copy of
+  `train.json`/`dev.json` was published alongside the ASAIL 2023 paper above;
+  see the paper for the current link, or request the data from the LegalEval
+  organisers directly.
+- **Pre-training corpus**: subsets of
+  [`lexlms/lex_files`](https://huggingface.co/datasets/lexlms/lex_files)
+  (ECtHR, EU, Indian case law, ...), fetched automatically by `dalm.data.prepare_corpus`.
+
+```bash
+python -m dalm.data.prepare_rr \
+    --train path/to/train.json --dev path/to/dev.json --dev-as-test \
+    --out-dir data/rr
+
+python -m dalm.data.prepare_corpus --source lex_files \
+    --subsets ecthr_cases eurlex indian_courts_cases \
+    --max-docs-per-split 15000 --out-dir corpus
+```
+
+### Local smoke test (CPU/MPS, a few minutes)
+
+```bash
+RR_RAW=path/to/legaleval bash scripts/local/smoke.sh   # dir with train.json/dev.json
+```
 
 
----
+### Full run on a SLURM cluster
 
-## Citation
+`scripts/jeanzay/` was written for [Jean Zay](http://www.idris.fr/jean-zay/)
+(IDRIS/GENCI) but only depends on generic SLURM + an Anaconda-style module
+providing PyTorch/Transformers — adapt `env.sh`'s module name and account
+variables for another cluster.
 
-If you use this code or find our work useful, please cite:
+```bash
+cd scripts/jeanzay
+# edit env.sh: DALM_ACCOUNT, DALM_MODULE, DALM_SUBSETS, DALM_MAX_DOCS
+bash setup_frontend.sh      # once: env + NLTK + pre-download base model
+bash submit_all.sh          # 00 data -> 10 preprocess -> 20 pretrain -> 30 fine-tune (flat)
+bash submit_scratch.sh      # optional: from-scratch pretraining + fine-tuning
+sbatch --account=$DALM_ACCOUNT scripts/jeanzay/40_hibert_rr.slurm   # optional: HiBERT axis
+```
 
-```bibtex
-@inproceedings{belfathi:hal-04138121,
-  title     = {{Enhancing Pre-Trained Language Models with Sentence Position Embeddings 
-                for Rhetorical Roles Recognition in Legal Opinions}},
-  author    = {Belfathi, Anas and Hernandez, Nicolas and Monceaux, Laura},
-  booktitle = {{6th Workshop on Automated Semantic Analysis of Information in Legal Text 
-                (ASAIL), co-located with ICAIL 2023}},
-  address   = {Braga, Portugal},
-  year      = {2023},
-  month     = jun,
-  url       = {https://hal.science/hal-04138121},
-  pdf       = {https://hal.science/hal-04138121v1/file/ASAIL2023-no-editor.pdf}
-}
+See `scripts/jeanzay/CHECKLIST.md` for a step-by-step walkthrough.
+
+`scripts/local/push_jeanzay.sh` / `pull_jeanzay.sh` sync code and results
+between a workstation and the cluster through an SSH bastion; they require
+`BASTION_USER`, `BASTION_HOST`, `JZ_USER`, `JZ_WORK` to be set as environment
+variables (no institution-specific defaults are baked in).
+
+### Reading results
+
+```bash
+python -m dalm.eval.report --logdir logs/rr                 # per-axis table + narrative
+python -m dalm.eval.report --logdir logs/rr --include-hibert --to-markdown > results.md
+python -m dalm.eval.aggregate --logdir logs/rr --baseline default__pos-none
+python -m dalm.eval.error_analysis --logdir logs/rr --exp metadiscourse__pos-normalized --vs default__pos-none
 ```
 
 ---
 
-## Acknowledgments
+## Structure
 
-This research was funded in whole or in part by **l'Agence Nationale de la Recherche (ANR)**, project ANR-22-CE38-0004.
-
-The LegalEval dataset is part of the [OpenNyAI](https://opennyai.org/) initiative, funded by the [EkStep Foundation](https://ekstep.org/).
-
----
+```
+dalm/
+  data/       RR data prep + MLM corpus prep + dataset/collator classes
+  masking/    selective-masking scoring functions (tf-idf / meta-discourse) + collator
+  pretrain/   corpus preprocessing + continual/from-scratch MLM pre-training
+  models/     BERT-SentPos (flat) and HiBERT (sliding-window hierarchical) architectures
+  finetune/   RR fine-tuning for both architectures
+  eval/       aggregation, per-axis report, error analysis
+scripts/
+  local/      smoke test, sync helpers (push/pull to a remote cluster)
+  jeanzay/    SLURM job scripts + setup checklist
+configs/      default paths and the experiment-matrix definition
+tests/        offline unit tests (no network, no model download)
+```
 
 ## License
 
-This work is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Code: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), matching the
+two papers above. See `LICENSE`.

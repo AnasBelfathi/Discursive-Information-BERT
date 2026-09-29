@@ -1,0 +1,18 @@
+# Anchored to repo root (leading /) so we never exclude dalm/data, dalm/models, ...
+/.venv/
+/.smoke/
+/.git/
+/data/
+/corpus/
+/corpus_debug/
+/cache_dir/
+/checkpoints/
+/logs/
+/models/
+/results_jeanzay/
+__pycache__/
+*.pyc
+*.egg-info/
+*.arrow
+*.log
+.DS_Store
