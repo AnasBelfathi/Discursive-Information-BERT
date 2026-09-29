@@ -23,9 +23,7 @@ This repo builds on and combines two prior works:
   Recognition in Legal Opinions.* ASAIL @ ICAIL 2023.
   [hal-04138121](https://hal.science/hal-04138121)
 
-**This repo contains code only** — no trained models, no datasets, no
-results. See below for where to get the data and how to reproduce the study
-end to end (locally for a quick check, then at scale on an HPC cluster).
+
 
 ---
 
